@@ -104,7 +104,7 @@ export class ReminderSubscriptions {
         const subscription = preThreshold(event, thresh, null, now);
         if (predictions) {
             const relevant = predictions
-                .filter((p) => p.rt === event.rtid);
+                .filter((p) => p.rt === event.rtid && state.curBusPositions.buses.includes(p.vid));
             const candidate = firstPredAfter(subscription.mustBeAfter, relevant);
             subscription.candidateVid = candidate?.vid ?? null;
             if (candidate?.prdctdn) {
