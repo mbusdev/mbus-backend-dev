@@ -103,12 +103,13 @@ export class ReminderSubscriptions {
         const predictions = predsByStopId[event.stpid];
         const subscription = preThreshold(event, thresh, null, now);
         if (predictions) {
-            const relevant = predictions
-                .filter((p) => p.rt === event.rtid && state.curBusPositions.buses.includes(p.vid));
+            const relevant = predictions.filter((p) => p.rt === event.rtid && 
+                state.curBusPositions.buses.some(bus => bus.vid === p.vid));
             const candidate = firstPredAfter(subscription.mustBeAfter, relevant);
-            subscription.candidateVid = candidate?.vid ?? null;
-            if (candidate?.prdctdn) {
-                subscription.candidateVidPredPrev = prdctdnToNum(candidate?.prdctdn);
+            if(candidate != null){
+                subscription.candidateVid = candidate.vid;
+                subscription.candidateVidPredPrev = candidate.prdctdn ?
+                    prdctdnToNum(candidate.prdctdn) : null;
             } else {
                 subscription.candidateVidPredPrev = null;
             }
