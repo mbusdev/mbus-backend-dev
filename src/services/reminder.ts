@@ -106,12 +106,10 @@ export class ReminderSubscriptions {
             const relevant = predictions.filter((p) => p.rt === event.rtid && 
                 state.curBusPositions.buses.some(bus => bus.vid === p.vid));
             const candidate = firstPredAfter(subscription.mustBeAfter, relevant);
-            if(candidate != null){
+            if(candidate !== null){
                 subscription.candidateVid = candidate.vid;
                 subscription.candidateVidPredPrev = candidate.prdctdn ?
                     prdctdnToNum(candidate.prdctdn) : null;
-            } else {
-                subscription.candidateVidPredPrev = null;
             }
         }
         // remove existing
