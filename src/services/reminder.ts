@@ -184,9 +184,19 @@ export class ReminderSubscriptions {
                 // PERF: caching these filter results might be good
                 const relevantPreds = (predsByStopId[s.subscription.event.stpid] ?? [])
                     .filter((p) => p.rt === s.subscription.event.rtid);
+
+
+
+
+
                 //Add filtering to process too? Would need to save a candidate
                 //based on new filter as well, if no newCandidate use that
                 //if there is a candidate make sure its live, if not don't add it ?
+
+
+
+
+
                 const newCandidate = firstPredAfter(
                     s.subscription.mustBeAfter,
                     relevantPreds
