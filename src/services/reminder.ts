@@ -45,6 +45,14 @@ function firstPredAfter(timestamp: number, preds: state.Prediction[]): state.Pre
     return preds.find((p) => p.prdtm > timestamp) ?? null;
 }
 
+/** Returns whether or not a vid exist in the live vehicle array.
+ *  Checks both blue buses and ride buses.
+ */
+function isLiveVehicle(vid: string): boolean {
+    return state.curBusPositions.buses.some(bus => bus.vid === vid) ||
+        state.curRidePositions.buses.some(bus => bus.vid === vid);
+}
+
 /** Waiting for the bus indicated by `vid` to be at the stop indicated by `stpid`. Logic for what notification to send
  *  is complicated by arrival times sometimes skipping DUE, see `ReminderSubscriptons.process` for details.
  */
