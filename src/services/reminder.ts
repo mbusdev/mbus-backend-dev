@@ -112,8 +112,7 @@ export class ReminderSubscriptions {
         const subscription = preThreshold(event, thresh, null, now);
         if (predictions) {
             const relevant = predictions.filter((p) => p.rt === event.rtid && 
-                (state.curBusPositions.buses.some(bus => bus.vid === p.vid) ||
-                state.curRidePositions.buses.some(bus => bus.vid === p.vid)));
+                isLiveVehicle(p.vid));
             const candidate = firstPredAfter(subscription.mustBeAfter, relevant);
             if(candidate !== null){
                 subscription.candidateVid = candidate.vid;
@@ -193,36 +192,33 @@ export class ReminderSubscriptions {
                 const relevantPreds = (predsByStopId[s.subscription.event.stpid] ?? [])
                     .filter((p) => p.rt === s.subscription.event.rtid);
 
-
-
-
-
-                //Add filtering to process too? Would need to save a candidate
-                //based on new filter as well, if no newCandidate use that
-                //if there is a candidate make sure its live, if not don't add it ?
-
-
-
-
+                //trigger disappeared if a candidate was previously selected.
+                //otherwise use a candidate guaranteed to be live to set a reminder.
+                //wait if no live candidate 
+                const liveCandidate = firstPredAfter(
+                    s.subscription.mustBeAfter,
+                    relevantPreds.filter(p => isLiveVehicle(p.vid))
+                );
 
                 const newCandidate = firstPredAfter(
                     s.subscription.mustBeAfter,
                     relevantPreds
                 );
+
                 if (newCandidate === null) {
                     if (s.subscription.candidateVid !== null) {
                         // no candidate now + existed before
                         disappeared = s.subscription.event;
                     }
-                } else {
-                    const pred = prdctdnToNum(newCandidate.prdctdn);
+                } else if (liveCandidate !== null){
+                    const pred = prdctdnToNum(liveCandidate.prdctdn);
                     if (s.subscription.candidateVidPredPrev !== pred) {
                         timeChanged = true;
                     }
-                    if (newCandidate.vid !== s.subscription.candidateVid) {
+                    if (liveCandidate.vid !== s.subscription.candidateVid) {
                         // new candidate
                         console.log(`stage 0: new candidate, time is now ${pred}`);
-                        s.subscription.candidateVid = newCandidate.vid;
+                        s.subscription.candidateVid = liveCandidate.vid;
                     } else {
                         // same candidate
                         console.log(`stage 0: same candidate, time is now ${pred}`);
@@ -236,7 +232,7 @@ export class ReminderSubscriptions {
                         );
                     }
                     s.subscription.candidateVidPredPrev = pred;
-                    if (newCandidate.prdtm > s.subscription.mustBeAfter && pred <= s.subscription.thresh) {
+                    if (liveCandidate.prdtm > s.subscription.mustBeAfter && pred <= s.subscription.thresh) {
                         threshold = thresholdEvent({
                             ...s.subscription.event,
                             threshold: s.subscription.thresh,
