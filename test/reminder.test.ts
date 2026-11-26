@@ -12,6 +12,13 @@ import { fromKey } from '@/types';
 const testToken = r.registrationToken("token1");
 const testEvent = r.baseEvent({ stpid: "stop1", rtid: "route1" });
 const testEventDiffRt = r.baseEvent({ stpid: "stop1", rtid: "route2" });
+const testBus = VehicleSchema.parse({
+            vid: "vid1",
+            rt: testEvent.rtid,
+            lat: "42.278",
+            lon: "-83.738",
+            hdg: "0"
+});
 
 function createCaches(preds: Prediction[]): { byStop: Record<string, Prediction[]>, byVid: Record<string, Prediction[]> } {
     const byStop: Record<string, Prediction[]> = {};
@@ -44,13 +51,6 @@ function setBuses(
 
 describe('Reminders', () => {
     it('should not send a threshold immediately and should move to next stage after sending', ({ onTestFinished }) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -99,13 +99,6 @@ describe('Reminders', () => {
 
     // TODO: Mark vid1 live so this checks route filtering rather than passing because the vehicle is not live.
     it('should not trigger for busses of other routes', ({onTestFinished}) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -127,13 +120,6 @@ describe('Reminders', () => {
     });
 
     it('should send at the stop notifications', ({onTestFinished}) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -148,13 +134,6 @@ describe('Reminders', () => {
     });
 
     it('should send delayed notifications', ({onTestFinished}) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -177,13 +156,6 @@ describe('Reminders', () => {
     });
 
     it('should send disappeared notifications (stage 0)', ({onTestFinished}) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop } = createCaches([
@@ -195,13 +167,6 @@ describe('Reminders', () => {
     });
 
     it('should send disappeared notifications (stage 1)', ({onTestFinished}) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -221,13 +186,6 @@ describe('Reminders', () => {
     });
 
     it('should override some delayed notifications', ({onTestFinished}) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -251,13 +209,6 @@ describe('Reminders', () => {
     });
 
     it('should override some disappeared notifications', ({onTestFinished}) => {
-        const testBus = VehicleSchema.parse({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-        });
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
