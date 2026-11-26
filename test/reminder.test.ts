@@ -30,8 +30,21 @@ function createCaches(preds: Prediction[]): { byStop: Record<string, Prediction[
     return { byStop, byVid };
 }
 
+function setBuses(
+    onTestFinished: (fn: () => void) => void,
+    testBuses: Array<{vid : string}>
+): void {
+    const originalBuses = state.curBusPositions.buses;
+    onTestFinished(() => {
+        state.curBusPositions.buses = originalBuses;
+    });
+    state.curBusPositions.buses = [...originalBuses, ...testBuses];
+}
+
 describe('Reminders', () => {
-    it('should not send a threshold immediately and should move to next stage after sending', () => {
+    it('should not send a threshold immediately and should move to next stage after sending', 
+        ({ onTestFinished }) => {
+        setBuses(onTestFinished, ); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
             { rt: testEvent.rtid, vid: "vid1", stpid: testEvent.stpid, prdtm: Date.now() + 2 * 60 * 1000, prdctdn: "2" }
@@ -77,6 +90,7 @@ describe('Reminders', () => {
         expect(reminders.disappeared.size).toBe(0);
     });
 
+    // TODO: Mark vid1 live so this checks route filtering rather than passing because the vehicle is not live.
     it('should not trigger for busses of other routes', () => {
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -97,6 +111,7 @@ describe('Reminders', () => {
         expect(subs.subscriptions.length).toBe(2);
     });
 
+    // TODO: Mark vid1 live so the threshold is reached before checking the stage 1 notification.
     it('should send at the stop notifications', () => {
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -110,6 +125,7 @@ describe('Reminders', () => {
         expect(reminders.atTheStop.size).toBe(1);
     });
 
+    // TODO: Mark vid1 live when adding and processing so stage 0 tracks its ETA and can advance to stage 1.
     it('should send delayed notifications', () => {
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -131,6 +147,7 @@ describe('Reminders', () => {
         expect(reminders.delayed.size).toBe(1);
     });
 
+    // TODO: Mark vid1 live before adding the subscription so it has a candidate to disappear.
     it('should send disappeared notifications (stage 0)', () => {
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop } = createCaches([
@@ -141,6 +158,7 @@ describe('Reminders', () => {
         expect(reminders.disappeared.size).toBe(1);
     });
 
+    // TODO: Mark vid1 live so the subscription can reach stage 1 before its prediction disappears.
     it('should send disappeared notifications (stage 1)', () => {
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -159,6 +177,7 @@ describe('Reminders', () => {
         expect(reminders.disappeared.size).toBe(1);
     });
 
+    // TODO: Mark vid1 live so the test can track its delay and reach stage 1.
     it('should override some delayed notifications', () => {
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
@@ -181,6 +200,7 @@ describe('Reminders', () => {
         expect(reminders.atTheStop.size).toBe(1);
     });
 
+    // TODO: Mark vid1 live so the subscription reaches stage 1 before checking the override.
     it('should override some disappeared notifications', () => {
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
