@@ -4,7 +4,7 @@ import * as r from "@/services/reminder";
 import { testing as t } from "@/services/reminder";
 import { Prediction } from '@/state/transitState';
 import * as state from '@/state/transitState';
-import { VehicleSchema, type Vehicle } from '@/services/bustimeCommon';
+import { Vehicle } from '@/services/bustimeCommon';
 import { initializeRoutes, rebuildGraph, sortPreds, updateBusPositions } from '@/services/graphBuilder';
 import axios from 'axios';
 import { fromKey } from '@/types';
@@ -12,7 +12,7 @@ import { fromKey } from '@/types';
 const testToken = r.registrationToken("token1");
 const testEvent = r.baseEvent({ stpid: "stop1", rtid: "route1" });
 const testEventDiffRt = r.baseEvent({ stpid: "stop1", rtid: "route2" });
-const testBus = VehicleSchema.parse({
+const testBus = Vehicle({
             vid: "vid1",
             rt: testEvent.rtid,
             lat: "42.278",
@@ -38,6 +38,11 @@ function createCaches(preds: Prediction[]): { byStop: Record<string, Prediction[
     return { byStop, byVid };
 }
 
+
+// TODO for this change: add a setroutes function doing the same thing,
+//  also change the helper to go 
+//  off of routes
+//  as well to check between uni and ride buses
 function setBuses(
     onTestFinished: (fn: () => void) => void,
     testBuses: Vehicle[]
