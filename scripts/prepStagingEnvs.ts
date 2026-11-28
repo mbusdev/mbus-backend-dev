@@ -46,6 +46,7 @@ const staging2: Config = {
     actions: [
         merge('origin/plan-journey-field-removal'),
         merge('origin/feat/plan-walking-paths'),
+        merge('origin/feat/mock-walking-directions'),
     ]
 }
 
