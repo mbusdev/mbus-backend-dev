@@ -44,9 +44,7 @@ const staging2: Config = {
     baseBranch: 'staging/1',
     outputBranch: 'staging/2',
     actions: [
-        merge('origin/turn-by-turn-and-walk-rerouting'),
         merge('origin/plan-journey-field-removal'),
-        merge('origin/fix/78-sync-handlers'),
         merge('origin/feat/plan-walking-paths'),
     ]
 }
