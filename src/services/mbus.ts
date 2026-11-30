@@ -12,7 +12,7 @@ const client = axios.create({
 });
 
 /** Fetches vehicle positions for the given routes. */
-export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]> {
+export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[] | null> {
     const chunks = [];
     for (let i = 0; i < routes.length; i += 10) chunks.push(routes.slice(i, i + 10));
 
@@ -21,11 +21,11 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
             const res = await client.get('/getvehicles', {
                 params: { requestType: 'getvehicles', rt: chunk.join(',') },
             });
-            const vehicles = res.data['bustime-response']?.vehicle || [];
-            return z.array(bustime.VehicleSchema).parse(vehicles);
+            const data = bustime.GetVehicleResponseSchema.parse(res.data);
+            return data['bustime-response'].vehicle ?? [];
         } catch (e) {
             console.warn('Fetch vehicles failed', e);
-            return [];
+            return null;
         }
     });
     const results = await Promise.all(promises);
@@ -33,14 +33,14 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
 }
 
 /** Fetches all available routes. */
-export async function fetchRoutes(): Promise<bustime.Route[]> {
+export async function fetchRoutes(): Promise<bustime.Route[] | null> {
     try {
         const res = await client.get('/getroutes', { params: { requestType: 'getroutes' } });
         const routes = res.data['bustime-response']?.routes || [];
         return z.array(bustime.RouteSchema).parse(routes);
     } catch (e) {
         console.error("Fetch Routes failed", e);
-        return [];
+        return null;
     }
 }
 
