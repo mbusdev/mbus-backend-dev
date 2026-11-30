@@ -29,7 +29,11 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
         }
     });
     const results = await Promise.all(promises);
-    return results.flat();
+    if (results.some(r => r === null)) return null;
+    //now that there might be null you have to use
+    //flatmap to account for it, despite the fact that if 
+    //there has been a null we have already returned
+    return results.flatMap(r => r ?? []);
 }
 
 /** Fetches all available routes. */
