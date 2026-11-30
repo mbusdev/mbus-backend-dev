@@ -51,7 +51,7 @@ export async function fetchRoutes(): Promise<bustime.Route[] | null> {
 }
 
 /** Fetches route patterns (path points) for a specific route. */
-export async function fetchPatterns(rt: string): Promise<bustime.Pattern[]> {
+export async function fetchPatterns(rt: string): Promise<bustime.Pattern[] | null> {
     try {
         const res = await client.get('/getpatterns', {
             params: { requestType: 'getpatterns', rt: rt, rtpidatafeed: 'bustime' }
@@ -60,7 +60,7 @@ export async function fetchPatterns(rt: string): Promise<bustime.Pattern[]> {
         return z.array(bustime.PatternSchema).parse(resData);
     } catch (e) {
         console.error("Fetch Patterns failed", e);
-        return [];
+        return null;
     }
 }
 
