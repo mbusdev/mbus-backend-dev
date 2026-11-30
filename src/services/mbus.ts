@@ -43,8 +43,8 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
 export async function fetchRoutes(): Promise<bustime.Route[] | null> {
     try {
         const res = await client.get('/getroutes', { params: { requestType: 'getroutes' } });
-        const routes = res.data['bustime-response']?.routes || [];
-        return z.array(bustime.RouteSchema).parse(routes);
+        const data = bustime.GetRoutesResponseSchema.parse(res.data);
+        return data['bustime-response'].routes;
     } catch (e) {
         console.error("Fetch Routes failed", e);
         return null;
