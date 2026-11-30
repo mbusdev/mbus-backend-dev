@@ -229,3 +229,20 @@ export const RouteSchema = z.looseObject({
     rtclr: z.string()
 }).meta({ id: 'Route' })
 export type Route = z.infer<typeof RouteSchema>;
+
+function bustimeResponseSchema<K extends string, T extends z.ZodType>(name: K, field: T) {
+    const shape = { [name]: field } as Record<K, T>;
+    return z.object({
+        'bustime-response': z.object({ ...shape, error: z.optional(z.unknown()) }),
+    });
+}
+
+export const GetVehicleResponseSchema = bustimeResponseSchema(
+    'vehicle',
+    z.optional(z.array(VehicleSchema))
+);
+
+export const GetRoutesResponseSchema = bustimeResponseSchema(
+    'routes',
+    z.array(RouteSchema)
+);
