@@ -39,10 +39,10 @@ export const planWalking = documented.addGetRoute(
     },
     async (_, { originLat, originLon, destLat, destLon }) => {
         try {
-            const data = await getWalkingResponse(originLat, originLon, destLat, destLon);
+            const { path_coords, duration } = await getWalkingResponse(originLat, originLon, destLat, destLon);
             return documented.makeSuccessResponse({
-                path_coords: data.path_coords,
-                duration: Math.round(data.duration),
+                path_coords,
+                duration: Math.round(duration),
             });
         } catch (error) {
             console.error('Walking plan error:', error);
