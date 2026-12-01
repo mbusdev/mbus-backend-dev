@@ -24,8 +24,8 @@ type FormattedPrediction = {
 export async function updateBusPositions() {
     const buses = await mbus.fetchVehicles(DEFAULT_ROUTES);
     state.curBusPositions.buses = buses;
-    const ridesBusses = await rideBus.fetchVehicles(DEFAULT_RIDE_ROUTES);
-    state.curRidePositions.buses = ridesBusses;
+    const ridesBuses = await rideBus.fetchVehicles(DEFAULT_RIDE_ROUTES);
+    state.curRidePositions.buses = ridesBuses;
 }
 
 /** Initializes route data, caching patterns and stop locations. */
