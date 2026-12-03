@@ -404,8 +404,8 @@ function processRidePredictions(rawChunks: any[]) {
  * @param preds List of processed predictions
  */
 function updatePredictionLookups(preds: any[]) {
-    const byVid: Record<string, state.Prediction[] >= {};
-    const byStopId: Record<string, state.Prediction[] >= {};
+    const byVid: Record<string, state.Prediction[]> = {};
+    const byStopId: Record<string, state.Prediction[]> = {};
 
     preds.forEach((trip: any) => {
         trip.stops.forEach((stop: any) => {
@@ -436,8 +436,8 @@ function updatePredictionLookups(preds: any[]) {
  * @param preds List of processed predictions
  */
 function updateRideLookups(preds: any[]) {
-    const byVid: Record<string, state.Prediction[] >= {};
-    const byStopId: Record<string, state.Prediction[] >= {};
+    const byVid: Record<string, state.Prediction[]> = {};
+    const byStopId: Record<string, state.Prediction[]> = {};
 
     preds.forEach((trip: any) => {
         trip.stops.forEach((stop: any) => {
