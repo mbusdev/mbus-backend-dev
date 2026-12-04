@@ -23,9 +23,9 @@ type FormattedPrediction = {
 /** Fetches and updates current bus positions in state. */
 export async function updateBusPositions() {
     const buses = await mbus.fetchVehicles(DEFAULT_ROUTES);
-    state.curBusPositions.buses = buses;
+    if (buses) state.curBusPositions.buses = buses;
     const ridesBuses = await rideBus.fetchVehicles(DEFAULT_RIDE_ROUTES);
-    state.curRidePositions.buses = ridesBuses;
+    if (ridesBuses) state.curRidePositions.buses = ridesBuses;
 }
 
 /** Initializes route data, caching patterns and stop locations. */
@@ -34,23 +34,29 @@ export async function initializeRoutes() {
 
     try {
         const routesData = await mbus.fetchRoutes();
-        state.validRoutes.clear();
         const rideRoutesData = await rideBus.fetchRoutes();
-        state.validRideRoutes.clear();
 
-        await Promise.all(routesData.map(async (r) => {
-            state.validRoutes.add(r.rt);
-            const patterns = await mbus.fetchPatterns(r.rt);
-            state.cachedRoutes[r.rt] = patterns.map((p) => bustime.makeBusRouteLines(r.rt, p, false)).flat(1);
-            state.cachedRoutesLegacy[r.rt] = patterns;
-        }));
-
-        await Promise.all(rideRoutesData.map(async (r) => {
-            state.validRideRoutes.add(r.rt);
-            const patterns = await rideBus.fetchPatterns(r.rt);
-            state.cachedRideRoutes[r.rt] = patterns.map((p) => bustime.makeBusRouteLines(r.rt, p, true)).flat(1);
-            state.cachedRideRoutesLegacy[r.rt] = patterns;
-        }));
+        if (routesData) {
+            state.validRoutes.clear();
+            await Promise.all(routesData.map(async (r) => {
+                state.validRoutes.add(r.rt);
+                const patterns = await mbus.fetchPatterns(r.rt);
+                if (!patterns) return;
+                state.cachedRoutes[r.rt] = patterns.map((p) => bustime.makeBusRouteLines(r.rt, p, false)).flat(1);
+                state.cachedRoutesLegacy[r.rt] = patterns;
+            }));
+        }
+        
+        if (rideRoutesData) {
+            state.validRideRoutes.clear();
+            await Promise.all(rideRoutesData.map(async (r) => {
+                state.validRideRoutes.add(r.rt);
+                const patterns = await rideBus.fetchPatterns(r.rt);
+                if (!patterns) return;
+                state.cachedRideRoutes[r.rt] = patterns.map((p) => bustime.makeBusRouteLines(r.rt, p, true)).flat(1);
+                state.cachedRideRoutesLegacy[r.rt] = patterns;
+            }));
+        }
 
         buildStopToStopPaths();
         buildStopLocationMap();
