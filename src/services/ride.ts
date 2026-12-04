@@ -31,8 +31,8 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
         }
     });
     const results = await Promise.all(promises);
-    if (results.some(r => r === null)) return null;
-    return results.flatMap(r => r ?? []);
+    if (!results.every(r => r !== null)) return null;
+    return results.flat();
 }
 
 /** Fetches all available routes. */
