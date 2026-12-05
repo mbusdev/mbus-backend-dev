@@ -204,13 +204,6 @@ export const PredictionSchema = z.object({
 }).meta({ id: 'Prediction' });
 export type Prediction = z.infer<typeof PredictionSchema>;
 
-export const GetPredictionsResponseSchema = z.object({
-    'bustime-response': z.object({
-        'prd': z.optional(z.array(PredictionSchema)),
-        'error': z.optional(z.unknown()),
-    })
-}).meta({ id: 'GetPredictionsResponse' });
-export type GetPredictionsResponse = z.infer<typeof GetPredictionsResponseSchema>;
 
 export const VehicleSchema = z.looseObject({
     vid: z.string(),
@@ -236,10 +229,17 @@ function bustimeResponseSchema<T extends z.ZodRawShape>(fields: T) {
     });
 }
 
-export const GetVehicleResponseSchema = bustimeResponseSchema({
+export const GetVehiclesResponseSchema = bustimeResponseSchema({
     vehicle: z.optional(z.array(VehicleSchema))
-});
+}).meta({ id: 'GetVehiclesResponse' });
+export type GetVechiclesResponse = z.infer<typeof GetVehiclesResponseSchema>;
 
 export const GetRoutesResponseSchema = bustimeResponseSchema({
     routes: z.array(RouteSchema)
-});
+}).meta({ id: 'GetRoutesResponse' });
+export type GetRoutesResponse = z.infer<typeof GetRoutesResponseSchema>;
+
+export const GetPredictionsResponseSchema = bustimeResponseSchema({
+    prd: z.optional(z.array(PredictionSchema)),
+}).meta({ id: 'GetPredictionsResponse' });
+export type GetPredictionsResponse = z.infer<typeof GetPredictionsResponseSchema>;
