@@ -23,7 +23,7 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
             const res = await client.get('/getvehicles', {
                 params: { requestType: 'getvehicles', rt: chunk.join(',') },
             });
-            const data = bustime.GetVehicleResponseSchema.parse(res.data);
+            const data = bustime.GetVehiclesResponseSchema.parse(res.data);
             return data['bustime-response'].vehicle ?? [];
         } catch (e) {
             console.warn('Fetch vehicles failed', e);
