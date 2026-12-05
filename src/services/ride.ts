@@ -20,7 +20,7 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
 
     const promises = chunks.map(async chunk => {
         try {
-            const res = await client.get('/getvehicles', {
+            const res = await client.get<unknown>('/getvehicles', {
                 params: { requestType: 'getvehicles', rt: chunk.join(',') },
             });
             const data = bustime.GetVehiclesResponseSchema.parse(res.data);
@@ -38,7 +38,7 @@ export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[]
 /** Fetches all available routes. */
 export async function fetchRoutes(): Promise<bustime.Route[] | null> {
     try {
-        const res = await client.get('/getroutes', { params: { requestType: 'getroutes' } });
+        const res = await client.get<unknown>('/getroutes', { params: { requestType: 'getroutes' } });
         const data = bustime.GetRoutesResponseSchema.parse(res.data);
         return data['bustime-response'].routes;
     } catch (e) {
