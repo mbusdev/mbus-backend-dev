@@ -14,38 +14,41 @@ const client = axios.create({
 });
 
 /** Fetches vehicle positions for the given routes. */
-export async function fetchVehicles(routes: string[]) {
+export async function fetchVehicles(routes: string[]): Promise<bustime.Vehicle[] | null> {
     const chunks = [];
     for (let i = 0; i < routes.length; i += 10) chunks.push(routes.slice(i, i + 10));
 
     const promises = chunks.map(async chunk => {
         try {
-            const res = await client.get('/getvehicles', {
+            const res = await client.get<unknown>('/getvehicles', {
                 params: { requestType: 'getvehicles', rt: chunk.join(',') },
             });
-            return res.data['bustime-response']?.vehicle || [];
+            const data = bustime.GetVehiclesResponseSchema.parse(res.data);
+            return data['bustime-response'].vehicle ?? [];
         } catch (e) {
             console.warn('Fetch vehicles failed', e);
-            return [];
+            return null;
         }
     });
     const results = await Promise.all(promises);
+    if (!results.every(r => r !== null)) return null;
     return results.flat();
 }
 
 /** Fetches all available routes. */
-export async function fetchRoutes() {
+export async function fetchRoutes(): Promise<bustime.Route[] | null> {
     try {
-        const res = await client.get('/getroutes', { params: { requestType: 'getroutes' } });
-        return res.data['bustime-response']?.routes || [];
+        const res = await client.get<unknown>('/getroutes', { params: { requestType: 'getroutes' } });
+        const data = bustime.GetRoutesResponseSchema.parse(res.data);
+        return data['bustime-response'].routes;
     } catch (e) {
         console.error("Fetch Routes failed", e);
-        return [];
+        return null;
     }
 }
 
 /** Fetches route patterns (path points) for a specific route. */
-export async function fetchPatterns(rt: string): Promise<bustime.Pattern[]> {
+export async function fetchPatterns(rt: string): Promise<bustime.Pattern[] | null> {
     try {
         const res = await client.get('/getpatterns', {
             params: { requestType: 'getpatterns', rt: rt, rtpidatafeed: 'bustime' }
@@ -54,7 +57,7 @@ export async function fetchPatterns(rt: string): Promise<bustime.Pattern[]> {
         return z.array(bustime.PatternSchema).parse(resData);
     } catch (e) {
         console.error("Fetch Patterns failed", e);
-        return [];
+        return null;
     }
 }
 
