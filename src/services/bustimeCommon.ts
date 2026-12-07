@@ -232,7 +232,7 @@ function bustimeResponseSchema<T extends z.ZodRawShape>(fields: T) {
 export const GetVehiclesResponseSchema = bustimeResponseSchema({
     vehicle: z.optional(z.array(VehicleSchema))
 }).meta({ id: 'GetVehiclesResponse' });
-export type GetVechiclesResponse = z.infer<typeof GetVehiclesResponseSchema>;
+export type GetVehiclesResponse = z.infer<typeof GetVehiclesResponseSchema>;
 
 export const GetRoutesResponseSchema = bustimeResponseSchema({
     routes: z.array(RouteSchema)
