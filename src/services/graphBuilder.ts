@@ -211,7 +211,7 @@ function buildStopToStopPaths() {
     data.clear();
     for (const directory of [state.cachedRoutes, state.cachedRideRoutes]) {
         for (const rtId in directory) {
-            for (const rt of state.cachedRoutes[rtId] ?? []) {
+            for (const rt of directory[rtId] ?? []) {
                 for (let i = 1; i < rt.stops.length; i++) {
                     const from = rt.stops[i - 1];
                     const to = rt.stops[i];
