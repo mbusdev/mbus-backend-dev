@@ -162,6 +162,12 @@ describe('POST /auth/google', () => {
         expect(hashes.every((h: string) => /^[0-9a-f]{64}$/.test(h))).toBe(true);
     });
 
+    it('keeps its tables strict', () => {
+        const tables = db.prepare("SELECT name, strict FROM pragma_table_list WHERE name IN ('users', 'refresh_tokens') ORDER BY name").all();
+        expect(tables).toEqual([{ name: 'refresh_tokens', strict: 1 }, { name: 'users', strict: 1 }]);
+        expect(() => db.prepare('UPDATE refresh_tokens SET expires_at = ?').run('soon')).toThrow(/cannot store TEXT value in INTEGER column/);
+    });
+
     it('keeps one user row per Google account', async () => {
         const first = await signIn();
         const second = await signIn({ ...UMICH, name: 'Renamed' });
@@ -184,6 +190,23 @@ describe('POST /auth/google', () => {
         const res = await post('/auth/google', { idToken: 'forged' });
         expect(res.status).toBe(401);
         expect(await res.json()).toEqual({ code: 'INVALID_GOOGLE_TOKEN' });
+    });
+
+    it('logs why Google refused a token without the token or its claims', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            for (const [message, logged] of [
+                ['Invalid token signature: eyJhbGciOiJSUzI1NiJ9.eyJlbWFpbCI6InN0dUB1bWljaC5lZHUifQ.c2ln', 'Invalid token signature'],
+                ['Token used too late, 1794790000.5 > 1794786700: {"email":"student@umich.edu"}', 'Token used too late, 1794790000.5 > 1794786700'],
+            ]) {
+                verifyIdToken.mockRejectedValue(new Error(message));
+                const res = await post('/auth/google', { idToken: 'rejected' });
+                expect(await res.json()).toEqual({ code: 'INVALID_GOOGLE_TOKEN' });
+                expect(warn).toHaveBeenLastCalledWith(`auth failure: invalid (${logged})`);
+            }
+        } finally {
+            warn.mockRestore();
+        }
     });
 
     it('rejects a request without an idToken with 400', async () => {
@@ -211,9 +234,12 @@ describe('POST /auth/refresh', () => {
         expect(first.status).toBe(200);
         expect(liveTokens(body.user.id)).toBe(2);
 
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const second = await post('/auth/refresh', { refreshToken: body.refreshToken });
         expect(second.status).toBe(401);
         expect(await second.json()).toEqual({ code: 'INVALID_REFRESH_TOKEN' });
+        expect(warn).toHaveBeenCalledWith(`auth failure: reuse_detected user=${body.user.id} revoked=2`);
+        warn.mockRestore();
         expect(liveTokens(body.user.id)).toBe(0);
         expect((await post('/auth/refresh', { refreshToken: rotated.refreshToken })).status).toBe(401);
         expect((await post('/auth/refresh', { refreshToken: otherDevice.body.refreshToken })).status).toBe(401);

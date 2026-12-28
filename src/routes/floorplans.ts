@@ -12,7 +12,7 @@ type Doc = { json: Buffer, gzip: Buffer, etag: string };
 
 function prepare(value: unknown): Doc {
     const json = Buffer.from(JSON.stringify(value)); // minified: the source files are pretty-printed
-    const etag = `W/"${crypto.createHash('sha1').update(json).digest('base64url')}"`;
+    const etag = `W/"${crypto.createHash('sha256').update(json).digest('base64url')}"`;
     return { json, gzip: zlib.gzipSync(json, { level: 9 }), etag };
 }
 

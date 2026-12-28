@@ -12,7 +12,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import * as crypto from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
-import { db } from '../services/authDb';
+import { db, type TokenRow, type UserRow } from '../services/authDb';
 
 declare global {
     namespace Express {
@@ -26,7 +26,8 @@ declare global {
 const JWT_SECRET = process.env.JWT_SECRET ?? '';
 const GOOGLE_CLIENT_IDS = (process.env.GOOGLE_CLIENT_IDS ?? '').split(',').map(s => s.trim()).filter(Boolean);
 const ACCESS_TOKEN_TTL = (process.env.ACCESS_TOKEN_TTL || '30m') as jwt.SignOptions['expiresIn'];
-const REFRESH_TOKEN_TTL_MS = Number(process.env.REFRESH_TOKEN_TTL_DAYS || 60) * 24 * 60 * 60 * 1000;
+// Rounded: the tables are STRICT, so a fractional number of milliseconds would be refused.
+const REFRESH_TOKEN_TTL_MS = Math.round(Number(process.env.REFRESH_TOKEN_TTL_DAYS || 60) * 24 * 60 * 60 * 1000);
 
 // Without a real secret nothing may be issued or accepted: /auth/* and every gated route answer 503.
 const configured = JWT_SECRET.length >= 32 && GOOGLE_CLIENT_IDS.length > 0;
@@ -47,8 +48,9 @@ const findToken = db.prepare('SELECT user_id, expires_at, revoked_at FROM refres
 const revokeToken = db.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL');
 const revokeAllForUser = db.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL');
 
-type User = { id: number, email: string, name: string | null };
-type TokenRow = { user_id: number, expires_at: number, revoked_at: number | null };
+/** The part of a user that is returned to the client. */
+type User = Pick<UserRow, 'id' | 'email' | 'name'>;
+type FoundToken = Pick<TokenRow, 'user_id' | 'expires_at' | 'revoked_at'>;
 
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 const deviceOf = (req: express.Request) => req.get('user-agent')?.slice(0, 200) ?? null;
@@ -72,13 +74,14 @@ const login = db.transaction((sub: string, email: string, name: string | null, d
 const rotate = db.transaction((refreshToken: string, device: string | null) => {
     const now = Date.now();
     const hash = sha256(refreshToken);
-    const row = findToken.get(hash) as TokenRow | undefined;
+    const row = findToken.get(hash) as FoundToken | undefined;
     if (!row) return 'invalid';
     if (row.expires_at < now) return 'expired';
     if (row.revoked_at !== null) {
         // An already rotated token came back: assume it leaked and sign the user out everywhere.
-        revokeAllForUser.run(now, row.user_id);
-        return 'reuse_detected';
+        // The reason is only logged; search the logs for `reuse_detected` to see how often this happens.
+        const revoked = revokeAllForUser.run(now, row.user_id).changes;
+        return `reuse_detected user=${row.user_id} revoked=${revoked}`;
     }
     revokeToken.run(now, hash);
     return issueTokens(row.user_id, device);
@@ -115,8 +118,9 @@ export async function googleSignIn(req: express.Request, res: express.Response, 
         try {
             p = (await google.verifyIdToken({ idToken, audience: GOOGLE_CLIENT_IDS })).getPayload();
         } catch (err) {
-            // Only the start of Google's message: longer ones can quote the token's contents.
-            return deny(res, 401, 'INVALID_GOOGLE_TOKEN', `invalid (${String((err as Error).message).slice(0, 60)})`);
+            // Google's messages end with ": " and then the token or its claims. Log only what comes before.
+            const why = String((err as Error).message).split(': ')[0].slice(0, 80);
+            return deny(res, 401, 'INVALID_GOOGLE_TOKEN', `invalid (${why})`);
         }
         if (p?.hd !== 'umich.edu' || p.email_verified !== true || !p.email) return deny(res, 403, 'UMICH_ACCOUNT_REQUIRED', 'bad_hd');
 

@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   name          TEXT,
   created_at    INTEGER NOT NULL,
   last_login_at INTEGER NOT NULL
-);
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (
   id          INTEGER PRIMARY KEY,
@@ -32,11 +32,33 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
   revoked_at  INTEGER,                  -- NULL while valid
   created_at  INTEGER NOT NULL,
   device      TEXT                      -- user agent of the client the token was issued to
-);
+) STRICT;
 
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires ON refresh_tokens(expires_at);
 `);
+
+/** A row of `users`. Keep in step with the schema above. */
+export type UserRow = {
+    id: number,
+    google_sub: string,
+    umich_sub: string | null,
+    email: string,
+    name: string | null,
+    created_at: number,
+    last_login_at: number,
+};
+
+/** A row of `refresh_tokens`. Keep in step with the schema above. */
+export type TokenRow = {
+    id: number,
+    user_id: number,
+    token_hash: string,
+    expires_at: number,
+    revoked_at: number | null,
+    created_at: number,
+    device: string | null,
+};
 
 // SQLite has no TTL index. Revoked rows are kept for a week so that replaying a recently rotated
 // refresh token is still recognised as reuse.
