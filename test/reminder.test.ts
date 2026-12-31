@@ -38,20 +38,18 @@ function createCaches(preds: Prediction[]): { byStop: Record<string, Prediction[
     return { byStop, byVid };
 }
 
-
-// TODO for this change: add a setroutes function doing the same thing,
-//  also change the helper to go 
-//  off of routes
-//  as well to check between uni and ride buses
 function setBuses(
     onTestFinished: (fn: () => void) => void,
-    testBuses: Vehicle[]
+    testMBuses: Vehicle[], testRideBuses: Vehicle[] = []
 ): void {
-    const originalBuses = state.curBusPositions.buses;
+    const originalMBuses = state.curBusPositions.buses;
+    const originalRideBuses = state.curRidePositions.buses;
     onTestFinished(() => {
-        state.curBusPositions.buses = originalBuses;
+        state.curBusPositions.buses = originalMBuses;
+        state.curRidePositions.buses = originalRideBuses;
     });
-    state.curBusPositions.buses = [...originalBuses, ...testBuses];
+    state.curBusPositions.buses = [...originalMBuses, ...testMBuses];
+    state.curRidePositions.buses = [...originalRideBuses, ...testRideBuses];
 }
 
 describe('Reminders', () => {
