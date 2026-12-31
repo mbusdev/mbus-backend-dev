@@ -12,13 +12,13 @@ import { fromKey } from '@/types';
 const testToken = r.registrationToken("token1");
 const testEvent = r.baseEvent({ stpid: "stop1", rtid: "route1" });
 const testEventDiffRt = r.baseEvent({ stpid: "stop1", rtid: "route2" });
-const testBus = Vehicle({
-            vid: "vid1",
-            rt: testEvent.rtid,
-            lat: "42.278",
-            lon: "-83.738",
-            hdg: "0"
-});
+const testBus :  Vehicle = {
+    vid: "vid1",
+    rt: testEvent.rtid,
+    lat: "42.278",
+    lon: "-83.738",
+    hdg: "0"
+};
 
 function createCaches(preds: Prediction[]): { byStop: Record<string, Prediction[]>, byVid: Record<string, Prediction[]> } {
     const byStop: Record<string, Prediction[]> = {};
