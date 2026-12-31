@@ -144,7 +144,7 @@ export class ReminderSubscriptions {
          - at the stop reminders are sent only for subscriptions of `PostThreshold` and trigger when the tracked
          vehicle has a `pred` of 1/0 or if `pred` becomes `null` and `vidPredPrev <= shouldBeArrivingThresh`
          - disappeared reminders are sent in both stages
-             - stage 0 if there no longer is a valid `candidateVid`
+             - stage 0 if there was a candidate but now no matching live bus (in curBusPositions or curRidePositions)
              - stage 1 if the relevant `pred` of the tracked vehicle becomes `null` and the the bus isn't too close to
              the stop
         - delayed reminders are sent in both stages
@@ -192,8 +192,7 @@ export class ReminderSubscriptions {
                 const relevantPreds = (predsByStopId[s.subscription.event.stpid] ?? [])
                     .filter((p) => p.rt === s.subscription.event.rtid);
 
-                //trigger disappeared if a candidate was previously selected.
-                //otherwise use a candidate guaranteed to be live to set a reminder.
+                //Only live buses can be candidates, if there isn't one and there was previously, send disappeared
 
                 //if bus data is inconsistent, a single bad call will trigger
                 //notifs disappeared instantly.

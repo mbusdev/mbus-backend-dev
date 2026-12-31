@@ -100,8 +100,7 @@ describe('Reminders', () => {
         expect(reminders.disappeared.size).toBe(0);
     });
 
-    // TODO: Mark vid1 live so this checks route filtering rather than passing because the vehicle is not live.
-    it('should not trigger for busses of other routes', ({onTestFinished}) => {
+    it('should not trigger for buses of other routes', ({onTestFinished}) => {
         setBuses(onTestFinished, [testBus]); 
         const subs = new t.ReminderSubscriptions({ mock: true });
         const { byStop, byVid } = createCaches([
