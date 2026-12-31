@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished } from 'vitest';
 
 import * as r from "@/services/reminder";
 import { testing as t } from "@/services/reminder";
@@ -8,6 +8,9 @@ import { Vehicle } from '@/services/bustimeCommon';
 import { initializeRoutes, rebuildGraph, sortPreds, updateBusPositions } from '@/services/graphBuilder';
 import axios from 'axios';
 import { fromKey } from '@/types';
+import test from 'node:test';
+import { date, xid } from 'zod';
+import { exec } from 'child_process';
 
 const testToken = r.registrationToken("token1");
 const testEvent = r.baseEvent({ stpid: "stop1", rtid: "route1" });
@@ -99,6 +102,79 @@ describe('Reminders', () => {
         const reminders = subs.process({}, {}, Date.now());
         expect(reminders.disappeared.size).toBe(0);
     });
+
+    it('should send disappeared if sole candidate stops being live', ({onTestFinished}) => {
+        setBuses(onTestFinished, [testBus]);
+        const subs = new t.ReminderSubscriptions({mock: true});
+        const { byStop, byVid } = createCaches([
+            {rt: testBus.rt, vid: testBus.vid, stpid: testEvent.stpid, prdtm: Date.now() + 4 * 60 * 1000, prdctdn: "4"}
+        ]);
+
+        subs.add(testEvent, 3, testToken, byStop, Date.now());
+        const reminders = subs.process(byStop, byVid, Date.now());
+        expect(reminders.reminder.size).toBe(0);
+        expect(reminders.disappeared.size).toBe(0);
+
+        state.curBusPositions.buses = [];
+        const remindersAfterClear = subs.process(byStop, byVid, Date.now());
+        expect(remindersAfterClear.reminder.size).toBe(0);
+        expect(remindersAfterClear.disappeared.size).toBe(1);
+        expect(subs.subscriptions.length).toBe(0);
+    });
+
+    it('should send nothing for only non live buses', ({onTestFinished}) => {
+        setBuses(onTestFinished, []);
+        const subs = new t.ReminderSubscriptions({mock: true});
+        const { byStop, byVid } = createCaches([
+            {rt: testBus.rt, vid: testBus.vid, stpid: testEvent.stpid, prdtm: Date.now() + 4 * 60 * 1000, prdctdn: "2"}
+        ]);
+        subs.add(testEvent, 3, testToken, byStop, Date.now());
+        const reminders = subs.process(byStop, byVid, Date.now());
+        expect(reminders.reminder.size).toBe(0);
+        expect(reminders.disappeared.size).toBe(0);
+        expect(reminders.atTheStop.size).toBe(0);
+        expect(reminders.delayed.size).toBe(0);
+        expect(subs.subscriptions.length).toBe(1);
+    });
+
+    it('should pick up nonlive bus that goes live', ({onTestFinished}) => {
+        setBuses(onTestFinished, []);
+        const subs = new t.ReminderSubscriptions({mock: true});
+        const { byStop, byVid } = createCaches([
+            {rt: testBus.rt, vid: testBus.vid, stpid: testEvent.stpid, prdtm: Date.now() + 4 * 60 * 1000, prdctdn: "2"}
+        ]);
+        subs.add(testEvent, 3, testToken, byStop, Date.now());
+        const remindersBefore = subs.process(byStop, byVid, Date.now());
+        expect(remindersBefore.reminder.size).toBe(0);
+        state.curBusPositions.buses = [testBus];
+        const remindersAfter = subs.process(byStop, byVid, Date.now());
+        expect(remindersAfter.reminder.size).toBe(1);
+    });
+
+    it('should fire for a live ride bus', ({onTestFinished}) => {
+        setBuses(onTestFinished, [], [testBus]);
+        const subs = new t.ReminderSubscriptions({mock: true});
+        const { byStop, byVid } = createCaches([
+            {rt: testBus.rt, vid: testBus.vid, stpid: testEvent.stpid, prdtm: Date.now() + 4 * 60 * 1000, prdctdn: "2"}
+        ]);
+        subs.add(testEvent, 3, testToken, byStop, Date.now());
+        const reminders = subs.process(byStop, byVid, Date.now());
+        expect(reminders.reminder.size).toBe(1);
+    });
+
+    it('should pick a live candidate instead of a nonlive one', ({onTestFinished}) => {
+        setBuses(onTestFinished, [testBus]);
+        const subs = new t.ReminderSubscriptions({mock: true});
+        const { byStop, byVid } = createCaches([
+            {rt: testBus.rt, vid: testBus.vid, stpid: testEvent.stpid, prdtm: Date.now() + 5 * 60 * 1000, prdctdn: "5"},
+            {rt: testBus.rt, vid: "nonlive vid", stpid: testEvent.stpid, prdtm: Date.now() + 4 * 60 * 1000, prdctdn: "4"}
+        ]);
+        subs.add(testEvent, 3, testToken, byStop, Date.now());
+        subs.process(byStop, byVid, Date.now());
+        expect(subs.subscriptions.length).toBe(1);
+        expect(subs.subscriptions[0].subscription).toMatchObject({candidateVid: testBus.vid});
+    })
+
 
     it('should not trigger for buses of other routes', ({onTestFinished}) => {
         setBuses(onTestFinished, [testBus]); 
