@@ -194,23 +194,20 @@ export class ReminderSubscriptions {
 
                 //trigger disappeared if a candidate was previously selected.
                 //otherwise use a candidate guaranteed to be live to set a reminder.
-                //wait if no live candidate 
+
+                //if bus data is inconsistent, a single bad call will trigger
+                //notifs disappeared instantly.
                 const liveCandidate = firstPredAfter(
                     s.subscription.mustBeAfter,
                     relevantPreds.filter(p => isLiveVehicle(p.vid))
                 );
 
-                const newCandidate = firstPredAfter(
-                    s.subscription.mustBeAfter,
-                    relevantPreds
-                );
-
-                if (newCandidate === null) {
+                if (liveCandidate === null) {
                     if (s.subscription.candidateVid !== null) {
                         // no candidate now + existed before
                         disappeared = s.subscription.event;
                     }
-                } else if (liveCandidate !== null){
+                } else {
                     const pred = prdctdnToNum(liveCandidate.prdctdn);
                     if (s.subscription.candidateVidPredPrev !== pred) {
                         timeChanged = true;
